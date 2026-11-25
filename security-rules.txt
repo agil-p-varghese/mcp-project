@@ -1,0 +1,12 @@
+/////////////////////////////////////////////////////////////////////
+Guardrails and test\security will enforce following security policies
+/////////////////////////////////////////////////////////////////////
+
+-Never trust LLM-generated SQL. Parse and validate it independently before execution.
+-Allow only approved tables and columns.
+-Reject multiple SQL statements and non-read-only operations.
+-Enforce query timeout and maximum returned rows at the database layer.
+-Never allow the LLM to bypass MCP tool validation.
+-Don't treat prompt injection detection as a security boundary; enforce permissions independently.
+-Validate report claims against actual database results.
+-Log rejected requests and validation failures in LangSmith or your application logs, without logging sensitive data.

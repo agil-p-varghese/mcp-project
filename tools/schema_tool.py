@@ -1,7 +1,8 @@
 import re
 from decimal import Decimal
 from datetime import date, datetime
-
+from guardrails.sql_guard import validate_sql_query
+from pydantic import ValidationError
 from fastmcp import FastMCP
 from db.connection import get_connection, get_readonly_connection
 
@@ -77,38 +78,39 @@ def inspect_schema() -> dict:
     }
 
 
+
 @mcp.tool()
 def execute_readonly_sql(sql: str) -> dict:
     """
-    Execute a read-only SQL query against the BakeHouse database.
+    Execute a validated, read-only SQL query against BakeHouse.
 
-    Only SELECT and WITH queries are accepted.
-    Returns column names, query results and truncation status.
+    Only approved SELECT/WITH queries are accepted.
     Maximum returned rows: 1000.
     """
 
-    query = sql.strip().rstrip(";").strip()
+    # Layer 1: SQL Guard validation
+    try:
+        query = validate_sql_query(sql)
 
-    if not query:
-        return {"error": "SQL query cannot be empty."}
+    except ValidationError as e:
+        return {
+            "error": "SQL validation failed.",
+            "details": str(e)
+        }
 
-    if ";" in query:
-        return {"error": "Multiple SQL statements are not allowed."}
-
-    if not re.match(r"^(SELECT|WITH)\b", query, re.IGNORECASE):
-        return {"error": "Only SELECT and WITH queries are allowed."}
-
+    # Layer 2: Database execution
     try:
         with get_readonly_connection() as conn:
             with conn.cursor() as cur:
 
-                # Enforce read-only mode for this transaction
+                # Enforce read-only transaction
                 cur.execute("SET TRANSACTION READ ONLY")
 
                 cur.execute(query)
 
                 columns = [desc.name for desc in cur.description]
 
+                # Fetch at most 1001 rows to detect truncation
                 rows = cur.fetchmany(1001)
 
                 truncated = len(rows) > 1000
@@ -122,6 +124,7 @@ def execute_readonly_sql(sql: str) -> dict:
                     for column, value in zip(columns, row):
                         if isinstance(value, Decimal):
                             value = str(value)
+
                         elif isinstance(value, (date, datetime)):
                             value = value.isoformat()
 
@@ -137,4 +140,7 @@ def execute_readonly_sql(sql: str) -> dict:
         }
 
     except Exception as e:
-        return {"error": str(e)}
+        return {
+            "error": "Database query execution failed.",
+            "details": str(e)
+        }

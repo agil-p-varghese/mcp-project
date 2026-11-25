@@ -63,7 +63,13 @@ def planner_node(state: BakeryState):
             max_tokens=1000
         )
 
-        result = json.loads(response.choices[0].message.content)
+        content = response.choices[0].message.content
+
+        print("\n========== PLANNER RAW RESPONSE ==========")
+        print(repr(content))
+        print("==========================================\n")
+
+        result = json.loads(content)
 
         tasks = result["tasks"]
 

@@ -3,7 +3,7 @@ import asyncio
 import os
 import json
 from pathlib import Path
-
+from guardrails.input_guard import validate_user_input
 from dotenv import load_dotenv
 from fastmcp import Client
 # Hugging Face LLM connection
@@ -71,9 +71,15 @@ async def main():
         # Build the LangGraph workflow
         workflow = build_workflow(mcp_client)
 
+        # Initial business question
+        business_question = "which bakery has highest sale?"
+
+        # Validate user input BEFORE workflow execution
+        business_question = validate_user_input(business_question)
+
         # Initial shared state
         initial_state = {
-            "business_question": "Which is the store having highest sales?",
+            "business_question": business_question,
             "tasks": [],
             "current_task": {},
             "schema": {},
@@ -86,7 +92,7 @@ async def main():
         }
 
         print("\nStarting Bakery Analytics Workflow...")
-
+    
         # Execute the complete multi-agent workflow
         final_state = await workflow.ainvoke(
             initial_state,
@@ -106,6 +112,10 @@ async def main():
                 }
             }
         )
+
+        #input guard addition below
+        # Validate user question before workflow execution
+        business_question = validate_user_input(business_question)
         print("\n========== FINAL REPORT ==========\n")
         print(final_state["final_report"])
 

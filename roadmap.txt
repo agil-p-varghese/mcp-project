@@ -1,0 +1,163 @@
+# **Production-grade roadmap — BakeHouse Analytics**
+
+Your proposed direction is correct. I would add **security, testing, CI/CD, and production monitoring** as explicit stages rather than treating deployment as the final step.
+
+Recommended order:
+
+## **1. Add AI agent guardrails**
+
+**Path**
+
+- Define security policies for each agent.
+- Validate user questions before workflow execution.
+- Validate planner tasks and generated SQL.
+- Validate MCP tool arguments and results.
+- Validate final reports before returning them.
+- Add human approval for any future write/destructive operations.
+- Test prompt injection, SQL injection, data leakage and malformed outputs.
+
+**Tech stack**
+
+- Pydantic — structured input/output validation.
+- SQLGlot — SQL parsing and validation.
+- Custom Python policy checks — read-only SQL, table/column allowlists, row limits and query timeouts.
+- Guardrails AI — optional LLM output validation.
+- Pytest — security tests.
+
+Keep critical security controls outside the LLM.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://developers.openai.com\&sz=32)
+
+OpenAI API+2
+
+
+
+## **2. Self-host an open-weight LLM**
+
+**Path**
+
+- Select an open-weight model based on GPU memory and expected workload.
+- Download model weights from Hugging Face.
+- Benchmark inference speed, memory usage and response quality.
+- Deploy the model as a separate inference service.
+- Connect your existing LangGraph application through its API.
+- Compare performance against your current Hugging Face inference setup.
+
+**Tech stack**
+
+- Hugging Face Hub — model weights.
+- **vLLM — recommended first choice** for your project.
+- SGLang — alternative inference engine.
+- NVIDIA CUDA — GPU acceleration.
+- OpenAI-compatible API — communication between your backend and inference server.
+
+[image](https://www.google.com/s2/favicons?domain=https://docs.vllm.ai\&sz=32)
+
+vLLM+2
+
+## **3. Build the application frontend and backend**
+
+**Path**
+
+- Create REST APIs for submitting questions and retrieving reports.
+- Add session management and conversation history.
+- Connect API endpoints to the existing LangGraph workflow.
+- Build a dashboard for questions, execution status, SQL queries and reports.
+- Add authentication and authorization.
+
+**Tech stack**
+
+- FastAPI — backend API.
+- React + TypeScript — frontend.
+- Tailwind CSS — UI styling.
+- PostgreSQL — application data and session persistence.
+- JWT / OAuth2 — authentication.
+- Pydantic — API validation.
+
+## **4. Containerize the application**
+
+**Path**
+
+- Create separate containers for each major service.
+- Configure internal service communication.
+- Externalize secrets and environment configuration.
+- Add health checks, persistent storage and logging.
+- Test the complete application locally.
+
+**Tech stack**
+
+- Docker — containerization.
+- Docker Compose — local multi-container orchestration.
+- PostgreSQL Docker image — database.
+- vLLM Docker image — inference service.
+- Nginx — reverse proxy.
+
+## **5. Add production testing and observability**
+
+**Path**
+
+- Unit-test individual agents and tools.
+- Integration-test MCP and database communication.
+- Evaluate agent accuracy and SQL correctness.
+- Test concurrent requests and failure recovery.
+- Monitor latency, token usage, inference cost, errors and resource utilization.
+
+**Tech stack**
+
+- Pytest — unit and integration tests.
+- DeepEval — LLM/agent evaluation.
+- LangSmith — agent traces and token usage.
+- OpenTelemetry — instrumentation.
+- Prometheus + Grafana — infrastructure metrics and dashboards.
+- Sentry — application error tracking.
+
+## **6. Deploy the application**
+
+**Path**
+
+- Select cloud infrastructure with GPU support.
+- Deploy the inference service separately from the application backend.
+- Deploy frontend and backend.
+- Configure domain, HTTPS, secrets and access policies.
+- Configure CI/CD and automated deployment.
+- Add backups, monitoring and recovery procedures.
+
+**Tech stack**
+
+- AWS / Azure / GCP — cloud infrastructure.
+- GPU-enabled VM — inference server.
+- Docker — deployment packaging.
+- GitHub Actions — CI/CD.
+- Kubernetes — container orchestration when scaling requires it.
+- Helm — Kubernetes deployment management.
+
+[image](https://www.google.com/s2/favicons?domain=https://docs.vllm.ai\&sz=32)
+
+vLLM+1
+
+## **Final implementation sequence**
+
+1. **AI Guardrails**
+
+   Pydantic · SQLGlot · Guardrails AI · Pytest
+2. **Self-hosted LLM**
+
+   Hugging Face · vLLM · CUDA
+3. **Backend + Frontend**
+
+   FastAPI · React · TypeScript · PostgreSQL
+4. **Containerization**
+
+   Docker · Docker Compose · Nginx
+5. **Testing + Observability**
+
+   Pytest · DeepEval · LangSmith · Prometheus · Grafana · Sentry
+6. **Deployment + CI/CD**
+
+   Cloud GPU VM · GitHub Actions · Kubernetes (when needed)
+
+**Important:** Don't start with Kubernetes. First get the complete system working using Docker Compose. Move to Kubernetes when you need horizontal scaling, high availability or more complex service orchestration. Also, choose your model only after checking your available GPU memory; a large open-weight model may require substantial GPU resources. vLLM's production documentation provides a path to Kubernetes deployment when you reach that stage.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://docs.vllm.ai\&sz=32)
+
+vLLM+1
